@@ -1,5 +1,7 @@
 # AvioWeave MIDI Editor
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
 A browser-based piano-roll editor for Standard MIDI Files (.mid) and General
 MIDI: track list with a GM program picker, a piano-roll grid for the
 selected track (add/move/delete/resize notes, velocity editing), a
