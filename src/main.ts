@@ -38,6 +38,30 @@ function stop(): void {
   playBtn.textContent = '▶ Play';
 }
 
+const undoBtn = h('button', { title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: () => (doc.undo(), roll.draw()) }, '↶ Undo') as HTMLButtonElement;
+const redoBtn = h('button', { title: 'Redo (Ctrl+Y / Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: () => (doc.redo(), roll.draw()) }, '↷ Redo') as HTMLButtonElement;
+function refreshHistory(): void {
+  undoBtn.disabled = !doc.canUndo;
+  redoBtn.disabled = !doc.canRedo;
+}
+doc.on(() => refreshHistory());
+refreshHistory();
+
+/** Snap unit shared with the piano roll's own draw-tool snapping (a 16th note). */
+function snapTicks(): number {
+  return Math.max(1, Math.round(doc.song.ticksPerQuarter / 4));
+}
+const quantizeBtn = h(
+  'button',
+  { title: 'Quantize selected notes to the nearest 16th note (or the whole track if nothing is selected).', onclick: () => {
+    const ids = doc.selection.size ? doc.selection : doc.song.tracks[doc.track]?.notes.map((n) => n.id) ?? [];
+    if (!Array.from(ids).length) return;
+    doc.edit(() => doc.quantizeNotes(ids, snapTicks()));
+    roll.draw();
+  } },
+  '🧲 Quantize',
+);
+
 const fileInput = h('input', { type: 'file', accept: '.mid,.midi', style: 'display:none' }) as HTMLInputElement;
 fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
@@ -107,7 +131,7 @@ const root = h(
   'div',
   { class: 'app' },
   tabBar,
-  h('div', { class: 'toolbar' }, playBtn, loadBtn, saveBtn, fileInput, toolBar),
+  h('div', { class: 'toolbar' }, playBtn, loadBtn, saveBtn, fileInput, undoBtn, redoBtn, quantizeBtn, toolBar),
   panels.song,
   panels.instruments,
   panels.settings,
@@ -115,3 +139,48 @@ const root = h(
 
 showTab(loadTab());
 clear(document.body, root);
+
+// ---- keyboard shortcuts (ignored while typing in a text field/select) ----
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+window.addEventListener('keydown', (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (isTyping(e.target)) {
+    // Undo/redo still make sense while a number field has focus (e.g. after
+    // typing a velocity), but never hijack Space/Escape/Ctrl+A there.
+    if (mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) (doc.redo(), roll.draw());
+      else (doc.undo(), roll.draw());
+    } else if (mod && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      doc.redo();
+      roll.draw();
+    }
+    return;
+  }
+  if (mod && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) (doc.redo(), roll.draw());
+    else (doc.undo(), roll.draw());
+  } else if (mod && e.key.toLowerCase() === 'y') {
+    e.preventDefault();
+    doc.redo();
+    roll.draw();
+  } else if (mod && e.key.toLowerCase() === 'a') {
+    e.preventDefault();
+    doc.selectAll();
+    roll.draw();
+  } else if (e.key === 'Escape') {
+    doc.clearSelection();
+    roll.draw();
+  } else if (e.key === ' ') {
+    e.preventDefault();
+    player.playing ? stop() : play();
+  }
+});

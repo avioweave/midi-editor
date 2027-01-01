@@ -218,6 +218,40 @@ export class MidiDoc {
     for (const track of this.song.tracks) for (const n of track.notes) if (set.has(n.id)) n.velocity = v;
   }
 
+  /**
+   * Quantize: snaps each given note's start tick to the nearest multiple of
+   * `grid` ticks (e.g. `ticksPerQuarter / 4` for a 16th-note grid). Duration
+   * is left alone, matching the common "fix the onset, keep the length" DAW
+   * behaviour, and never lets a note's start go negative.
+   */
+  quantizeNotes(ids: Iterable<number>, grid: number): void {
+    const g = Math.max(1, Math.round(grid));
+    const set = new Set(ids);
+    for (const track of this.song.tracks) {
+      for (const n of track.notes) {
+        if (!set.has(n.id)) continue;
+        n.startTick = Math.max(0, Math.round(n.startTick / g) * g);
+      }
+    }
+  }
+
+  // ---- selection ----
+
+  /** Selects every note on the current track (e.g. for "select all" / quantize-all). */
+  selectAll(): void {
+    const track = this.song.tracks[this.track];
+    if (!track) return;
+    this.selection = new Set(track.notes.map((n) => n.id));
+    this.emit('selection');
+  }
+
+  /** Clears the selection, if there is one. */
+  clearSelection(): void {
+    if (!this.selection.size) return;
+    this.selection.clear();
+    this.emit('selection');
+  }
+
   // ---- tracks ----
 
   addTrack(program = 0, channel?: number): number {

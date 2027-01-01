@@ -92,6 +92,51 @@ describe('MidiDoc note editing', () => {
     doc.edit(() => doc.setEnd(3000));
     expect(effectiveEnd(doc.song)).toBe(3000);
   });
+
+  it('quantizes a note start to the nearest grid tick without touching duration', () => {
+    const doc = new MidiDoc(newSong());
+    const note = doc.edit(() => doc.addNote(0, 103, 60, 240)); // 103 -> nearest 120-tick grid is 120
+    doc.edit(() => doc.quantizeNotes([note.id], 120));
+    const n = doc.song.tracks[0].notes[0];
+    expect(n.startTick).toBe(120);
+    expect(n.durationTick).toBe(240);
+  });
+
+  it('quantize never moves a note to a negative start', () => {
+    const doc = new MidiDoc(newSong());
+    const note = doc.edit(() => doc.addNote(0, 40, 60, 240)); // 40 -> nearest 120-tick grid is 0
+    doc.edit(() => doc.quantizeNotes([note.id], 120));
+    expect(doc.song.tracks[0].notes[0].startTick).toBe(0);
+  });
+
+  it('quantize only moves the notes in the given id set', () => {
+    const doc = new MidiDoc(newSong());
+    const a = doc.edit(() => doc.addNote(0, 50, 60, 240));
+    const b = doc.edit(() => doc.addNote(0, 50, 64, 240));
+    doc.edit(() => doc.quantizeNotes([a.id], 120));
+    expect(doc.song.tracks[0].notes.find((n) => n.id === a.id)!.startTick).toBe(0);
+    expect(doc.song.tracks[0].notes.find((n) => n.id === b.id)!.startTick).toBe(50);
+  });
+
+  it('selectAll selects every note on the current track only', () => {
+    const doc = new MidiDoc(newSong());
+    const a = doc.edit(() => doc.addNote(0, 0, 60, 240));
+    const b = doc.edit(() => doc.addNote(0, 240, 64, 240));
+    doc.edit(() => doc.addTrack(0));
+    doc.selectTrack(0);
+    doc.selectAll();
+    expect(doc.selection.has(a.id)).toBe(true);
+    expect(doc.selection.has(b.id)).toBe(true);
+    expect(doc.selection.size).toBe(2);
+  });
+
+  it('clearSelection empties the selection', () => {
+    const doc = new MidiDoc(newSong());
+    const a = doc.edit(() => doc.addNote(0, 0, 60, 240));
+    doc.selection.add(a.id);
+    doc.clearSelection();
+    expect(doc.selection.size).toBe(0);
+  });
 });
 
 describe('MidiDoc track and program assignment', () => {

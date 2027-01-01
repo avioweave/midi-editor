@@ -4,9 +4,15 @@
 
 A browser-based piano-roll editor for Standard MIDI Files (.mid) and General
 MIDI: track list with a GM program picker, a piano-roll grid for the
-selected track (add/move/delete/resize notes, velocity editing), a
-song-level panel (tempo, time signature, length), basic playback, and real
-Standard MIDI File load/save.
+selected track (add/move/delete/resize notes, velocity editing, quantize),
+a song-level panel (tempo, time signature, length), undo/redo, keyboard
+shortcuts, basic playback, and real Standard MIDI File load/save.
+
+See [`AUDIT.md`](AUDIT.md) for an honest MVP-gap audit: what already worked
+(undo/redo model, velocity editing, multi-track, SMF round-trip), what was
+genuinely missing and got fixed (undo/redo's UI/keyboard access, quantize,
+broader shortcuts), and what's still explicitly out of scope (copy/paste,
+arrow-key nudge, per-note controller data).
 
 Part of the [AvioWeave](https://github.com/avioweave) family.
 
@@ -117,11 +123,23 @@ const bytes = writeSmf(doc.song);                 // real .mid bytes
 const reloaded = readSmf(bytes);                  // same notes back
 ```
 
+## Keyboard shortcuts
+
+- **Delete / Backspace** (piano roll focused): delete the selected notes.
+- **Ctrl/Cmd+Z**: undo. **Ctrl/Cmd+Shift+Z** or **Ctrl/Cmd+Y**: redo.
+- **Ctrl/Cmd+A**: select every note on the current track.
+- **Escape**: clear the selection.
+- **Space**: toggle play/stop.
+
+Undo/redo are also available as toolbar buttons (disabled when there's
+nothing to undo/redo), and quantize as a toolbar "🧲 Quantize" button.
+
 ## Tests
 
-`npm test` runs 29 vitest cases:
+`npm test` runs 34 vitest cases:
 - Note editing (`tests/doc.test.ts`): add/move/resize/delete, velocity on a
-  subset of notes, range clamping, undo/redo, song-end tracking.
+  subset of notes, range clamping, undo/redo, quantize, select-all/clear-
+  selection, song-end tracking.
 - Standard MIDI File round-trip (`tests/smf.test.ts`): write then re-read
   gives back the same ticks/pitches/durations/velocities, across single and
   multiple tracks, chords (simultaneous notes), tempo, time signature, and
