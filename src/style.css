@@ -21,6 +21,8 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #1b1b22; color
 .vel-label { min-width: 160px; font-size: 0.9em; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .inst-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.inst-icon { width: 32px; height: 32px; object-fit: contain; border-radius: 4px; background: #22222c; flex-shrink: 0; }
+.icon-style-toggle { display: block; margin-bottom: 10px; font-size: 0.9em; color: #ccc; }
 .hint { color: #999; font-size: 0.85em; }
 .add-track { margin-top: 8px; }
 [hidden] { display: none !important; }
